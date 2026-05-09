@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>CYBER PIG</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0a;--pur:#b314f5;--pink:#ff2d78;--blue:#00d4ff;--card:#0f0f1a;--text:#dde0ff;--nav:64px}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Orbitron',sans-serif;user-select:none}
+
+/* ── NAV ── */
+.bot-nav{position:fixed;bottom:0;left:0;right:0;height:var(--nav);background:#07000f;border-top:1px solid var(--pur);display:grid;grid-template-columns:repeat(4,1fr);z-index:200;box-shadow:0 -4px 24px rgba(179,20,245,.35)}
+.nv{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:none;color:#444;font-family:'Orbitron',sans-serif;font-size:8px;letter-spacing:1px;cursor:pointer;padding:6px 0;transition:color .2s}
+.nv .ic{font-size:22px;line-height:1;transition:filter .2s}
+.nv.on{color:var(--pur)}
+.nv.on .ic{filter:drop-shadow(0 0 8px var(--pur))}
+
+/* ── TABS ── */
+.tab{position:fixed;inset:0 0 var(--nav) 0;overflow-y:auto;display:none;scrollbar-width:thin;scrollbar-color:var(--pur) #0a0a0a}
+.tab.on{display:block}
+.tab::-webkit-scrollbar{width:3px}
+.tab::-webkit-scrollbar-thumb{background:var(--pur)}
+
+/* ── COMMON ── */
+.neon-title{font-size:18px;font-weight:900;letter-spacing:3px;background:linear-gradient(90deg,var(--pur),var(--pink),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-align:center;padding:18px 16px 6px}
+.sub{font-size:8px;color:#555;letter-spacing:2px;text-align:center;padding-bottom:10px}
+.cyber-card{background:var(--card);border:1px solid rgba(179,20,245,.25);border-radius:12px;padding:14px;box-shadow:0 0 18px rgba(179,20,245,.08),inset 0 0 20px rgba(0,0,0,.4)}
+.neon-btn{background:transparent;border:2px solid var(--pur);color:var(--pur);font-family:'Orbitron',sans-serif;font-size:11px;font-weight:700;padding:11px 22px;border-radius:6px;cursor:pointer;letter-spacing:2px;box-shadow:0 0 14px rgba(179,20,245,.35),inset 0 0 12px rgba(179,20,245,.05);text-shadow:0 0 8px var(--pur);transition:all .2s;text-transform:uppercase}
+.neon-btn.pk{border-color:var(--pink);color:var(--pink);box-shadow:0 0 14px rgba(255,45,120,.35);text-shadow:0 0 8px var(--pink)}
+.neon-btn.bl{border-color:var(--blue);color:var(--blue);box-shadow:0 0 14px rgba(0,212,255,.35);text-shadow:0 0 8px var(--blue)}
+.neon-btn:active{opacity:.7}
+.sec-head{font-size:9px;letter-spacing:3px;color:var(--blue);text-shadow:0 0 8px var(--blue);text-transform:uppercase;margin-bottom:10px}
+
+/* ── GAME TAB ── */
+#tGame{background:#06000e;display:none;flex-direction:column}
+#tGame.on{display:flex}
+#gameCanvas{display:block;width:100%;touch-action:none;cursor:pointer}
+.hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:10px 16px;z-index:10;pointer-events:none}
+.hud-box{text-align:center}
+.hud-label{font-size:7px;letter-spacing:2px;color:#555}
+.hud-val{font-size:22px;font-weight:900;color:var(--pink);text-shadow:0 0 12px var(--pink);line-height:1}
+.hud-best .hud-val{color:var(--blue);text-shadow:0 0 12px var(--blue)}
+#goScreen{position:fixed;inset:0 0 var(--nav) 0;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(6,0,14,.93);z-index:50;gap:14px}
+#goScreen.on{display:flex}
+#goScreen h2{font-size:28px;font-weight:900;letter-spacing:4px;color:var(--pink);text-shadow:0 0 30px var(--pink)}
+.go-score-num{font-size:56px;font-weight:900;color:var(--pink);text-shadow:0 0 30px var(--pink);line-height:1}
+.go-lbl{font-size:9px;letter-spacing:2px;color:#555}
+.go-best{font-size:12px;color:var(--blue);text-shadow:0 0 10px var(--blue);letter-spacing:2px}
+@keyframes pglow{0%,100%{opacity:1}50%{opacity:.6}}
+#goScreen h2{animation:pglow 1s infinite}
+#startHint{position:fixed;inset:0 0 var(--nav) 0;display:flex;align-items:center;justify-content:center;z-index:30;flex-direction:column;gap:16px;pointer-events:none}
+#startHint h2{font-size:28px;font-weight:900;letter-spacing:4px;background:linear-gradient(90deg,var(--pur),var(--pink));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+#startHint p{font-size:10px;color:var(--blue);letter-spacing:2px;animation:pglow 1.2s infinite}
+
+/* ── RECIPES TAB ── */
+.cat-row{display:flex;gap:8px;padding:10px 14px;overflow-x:auto;scrollbar-width:none}
+.cat-row::-webkit-scrollbar{display:none}
+.cat-chip{white-space:nowrap;font-size:8px;padding:5px 12px;background:rgba(255,255,255,.04);border:1px solid #222;color:#666;border-radius:16px;cursor:pointer;font-family:'Orbitron',sans-serif;letter-spacing:1px;transition:all .2s}
+.cat-chip.on{background:rgba(179,20,245,.18);border-color:var(--pur);color:var(--pur);box-shadow:0 0 8px rgba(179,20,245,.25)}
+.recipe-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:4px 14px 16px}
+.r-card{cursor:pointer;text-align:center;transition:all .2s}
+.r-card:active{transform:scale(.95)}
+.r-emoji{font-size:44px;display:block;margin-bottom:8px;filter:drop-shadow(0 0 10px rgba(255,45,120,.4))}
+.r-name{font-size:9px;font-weight:700;letter-spacing:1px;margin-bottom:6px}
+.r-tags{display:flex;justify-content:center;gap:5px;flex-wrap:wrap}
+.r-tag{font-size:7px;padding:2px 6px;border-radius:4px;letter-spacing:.5px}
+.r-tag.cat{background:rgba(179,20,245,.12);border:1px solid rgba(179,20,245,.25);color:var(--pur)}
+.r-tag.tm{background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.25);color:var(--blue)}
+.r-tag.dif{background:rgba(255,45,120,.1);border:1px solid rgba(255,45,120,.25);color:var(--pink)}
+
+/* Recipe detail */
+#rDetail{position:fixed;inset:0 0 var(--nav) 0;background:var(--bg);overflow-y:auto;z-index:80;display:none;padding:14px}
+#rDetail.on{display:block}
+.rd-emoji{font-size:72px;text-align:center;display:block;margin:16px 0 10px}
+.rd-title{font-size:16px;font-weight:900;letter-spacing:2px;background:linear-gradient(90deg,var(--pur),var(--pink));-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-align:center;margin-bottom:6px}
+.rd-meta{display:flex;justify-content:center;gap:10px;margin-bottom:18px}
+.ing-row{padding:9px 0;border-bottom:1px solid rgba(179,20,245,.1);font-size:11px;display:flex;align-items:center;gap:8px}
+.ing-row::before{content:'▸';color:var(--pur)}
+.step-row{display:flex;gap:10px;margin-bottom:12px}
+.step-n{width:26px;height:26px;border-radius:50%;background:rgba(179,20,245,.15);border:1px solid var(--pur);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--pur);flex-shrink:0}
+.step-t{font-size:11px;line-height:1.65;padding-top:3px}
+
+/* ── FITNESS TAB ── */
+.ex-list{display:flex;flex-direction:column;gap:10px;padding:4px 14px 16px}
+.ex-card{display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s}
+.ex-card:active{transform:scale(.97)}
+.ex-ico{font-size:34px;flex-shrink:0;filter:drop-shadow(0 0 8px rgba(0,212,255,.4))}
+.ex-info{flex:1}
+.ex-name{font-size:11px;font-weight:700;letter-spacing:1px;margin-bottom:2px}
+.ex-desc{font-size:8px;color:#555;letter-spacing:1px;margin-bottom:4px}
+.ex-tgt{font-size:11px;color:var(--blue);text-shadow:0 0 6px var(--blue);font-weight:700}
+.ex-done{font-size:18px;flex-shrink:0}
+
+.prog-bar-wrap{margin:0 14px 8px;display:flex;align-items:center;gap:8px}
+.prog-bar-wrap span{font-size:8px;color:#555;letter-spacing:1px}
+.prog-bar{flex:1;height:3px;background:#1a1a2e;border-radius:2px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--pur),var(--pink));box-shadow:0 0 6px var(--pur);transition:width .4s}
+
+/* Exercise modal */
+#exModal{position:fixed;inset:0 0 var(--nav) 0;background:var(--bg);z-index:80;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px}
+#exModal.on{display:flex}
+.em-ico{font-size:72px}
+@keyframes bop{from{transform:translateY(0)}to{transform:translateY(-8px)}}
+.em-ico.go{animation:bop .45s infinite alternate}
+.em-name{font-size:18px;font-weight:900;letter-spacing:3px}
+.em-count{font-size:68px;font-weight:900;color:var(--pink);text-shadow:0 0 30px var(--pink);line-height:1}
+.em-unit{font-size:9px;letter-spacing:3px;color:#555}
+.em-btns{display:flex;gap:12px;margin-top:8px}
+
+/* ── PROFILE TAB ── */
+.prof-head{display:flex;flex-direction:column;align-items:center;gap:10px;padding:24px 16px 16px;text-align:center}
+.avatar{width:76px;height:76px;border-radius:50%;background:linear-gradient(135deg,var(--pur),var(--pink));display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;color:#fff;box-shadow:0 0 28px rgba(179,20,245,.5);border:2px solid var(--pur)}
+.prof-name{font-size:16px;font-weight:700;letter-spacing:2px}
+.prof-since{font-size:8px;color:#444;letter-spacing:2px}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px 14px}
+.stat-box{text-align:center;padding:14px 10px}
+.stat-v{font-size:30px;font-weight:900;color:var(--pink);text-shadow:0 0 15px var(--pink);line-height:1}
+.stat-l{font-size:7px;color:#555;letter-spacing:2px;margin-top:4px}
+.ach-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 14px 20px}
+.ach{text-align:center;padding:12px 6px;background:var(--card);border:1px solid #111;border-radius:10px;transition:all .3s}
+.ach.on{border-color:rgba(179,20,245,.4);box-shadow:0 0 14px rgba(179,20,245,.12)}
+.ach-ico{font-size:26px;margin-bottom:5px;display:block}
+.ach:not(.on) .ach-ico{filter:grayscale(1) opacity(.25)}
+.ach-lbl{font-size:7px;color:#444;letter-spacing:.5px}
+.ach.on .ach-lbl{color:var(--pur)}
+
+/* scanlines */
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.04) 2px,rgba(0,0,0,.04) 4px);pointer-events:none;z-index:1000}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ GAME TAB ═══════════════ -->
+<div id="tGame" class="tab">
+  <div class="hud">
+    <div class="hud-box hud-score"><div class="hud-label">SCORE</div><div class="hud-val" id="hudScore">0</div></div>
+    <div class="hud-box hud-best"><div class="hud-label">BEST</div><div class="hud-val" id="hudBest">0</div></div>
+  </div>
+  <canvas id="gameCanvas"></canvas>
+  <div id="startHint">
+    <h2>CYBER PIG</h2>
+    <p>ТАП / ПРОБЕЛ = ПРЫЖОК</p>
+  </div>
+  <div id="goScreen">
+    <h2>GAME OVER</h2>
+    <div><div class="go-lbl">СЧЁТ</div><div class="go-score-num" id="goScore">0</div></div>
+    <div class="go-best">РЕКОРД: <span id="goBest">0</span></div>
+    <button class="neon-btn pk" id="restartBtn">RESTART</button>
+  </div>
+</div>
+
+<!-- ═══════════════ RECIPES TAB ═══════════════ -->
+<div id="tRecipes" class="tab">
+  <div class="neon-title">РЕЦЕПТЫ</div>
+  <div class="sub">КИБЕРПАНК КУХНЯ</div>
+  <div class="cat-row" id="catRow"></div>
+  <div class="recipe-grid" id="recipeGrid"></div>
+  <!-- detail -->
+  <div id="rDetail">
+    <button class="neon-btn bl" style="margin-bottom:14px" onclick="closeRecipe()">← НАЗАД</button>
+    <span class="rd-emoji" id="rdEmoji"></span>
+    <div class="rd-title" id="rdTitle"></div>
+    <div class="rd-meta" id="rdMeta"></div>
+    <div class="cyber-card" style="margin-bottom:14px">
+      <div class="sec-head">ИНГРЕДИЕНТЫ</div>
+      <div id="rdIngs"></div>
+    </div>
+    <div class="cyber-card">
+      <div class="sec-head">ИНСТРУКЦИЯ</div>
+      <div id="rdSteps"></div>
+    </div>
+    <div style="height:16px"></div>
+  </div>
+</div>
+
+<!-- ═══════════════ FITNESS TAB ═══════════════ -->
+<div id="tFitness" class="tab">
+  <div class="neon-title">ФИТНЕС</div>
+  <div class="sub">КИБЕРСПОРТЗАЛ</div>
+  <div class="prog-bar-wrap">
+    <span id="progLabel">0 / 6</span>
+    <div class="prog-bar"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+    <span id="progPct">0%</span>
+  </div>
+  <div class="ex-list" id="exList"></div>
+  <!-- modal -->
+  <div id="exModal">
+    <button class="neon-btn" style="align-self:flex-start" onclick="closeExModal()">← НАЗАД</button>
+    <div class="em-ico" id="emIco"></div>
+    <div class="em-name" id="emName"></div>
+    <div class="em-count" id="emCount">0</div>
+    <div class="em-unit" id="emUnit">ПОВТОРЕНИЙ</div>
+    <div class="em-btns">
+      <button class="neon-btn pk" id="emAction" onclick="exAction()">СТАРТ</button>
+      <button class="neon-btn bl" onclick="exDone()">ГОТОВО ✓</button>
+    </div>
+    <div style="font-size:9px;color:#333;letter-spacing:1px" id="emHint"></div>
+  </div>
+</div>
+
+<!-- ═══════════════ PROFILE TAB ═══════════════ -->
+<div id="tProfile" class="tab">
+  <div class="prof-head">
+    <div class="avatar" id="profAvatar">?</div>
+    <div class="prof-name" id="profName">CYBER USER</div>
+    <div class="prof-since" id="profSince"></div>
+  </div>
+  <div class="stats-grid">
+    <div class="cyber-card stat-box"><div class="stat-v" id="stGame">0</div><div class="stat-l">РЕКОРД В ИГРЕ</div></div>
+    <div class="cyber-card stat-box"><div class="stat-v" id="stRecipes">0</div><div class="stat-l">РЕЦЕПТОВ</div></div>
+    <div class="cyber-card stat-box"><div class="stat-v" id="stWorkouts">0</div><div class="stat-l">ТРЕНИРОВОК</div></div>
+    <div class="cyber-card stat-box"><div class="stat-v" id="stDays">0</div><div class="stat-l">ДНЕЙ В ИГРЕ</div></div>
+  </div>
+  <div style="padding:0 14px 10px"><div class="sec-head">ДОСТИЖЕНИЯ</div></div>
+  <div class="ach-grid" id="achGrid"></div>
+  <div style="height:16px"></div>
+</div>
+
+<!-- ═══════════════ BOTTOM NAV ═══════════════ -->
+<nav class="bot-nav">
+  <button class="nv on" onclick="goTab('Game')" id="nb0"><span class="ic">🐷</span>ИГРА</button>
+  <button class="nv"    onclick="goTab('Recipes')" id="nb1"><span class="ic">🍳</span>РЕЦЕПТЫ</button>
+  <button class="nv"    onclick="goTab('Fitness')" id="nb2"><span class="ic">💪</span>ФИТНЕС</button>
+  <button class="nv"    onclick="goTab('Profile')" id="nb3"><span class="ic">👤</span>ПРОФИЛЬ</button>
+</nav>
+
+<script>
+'use strict';
+// ═══════════════════════════════════════════════════════
+// STORAGE
+// ═══════════════════════════════════════════════════════
+const LS = {
+  get:(k,d)=>{ try{const v=localStorage.getItem(k);return v!=null?JSON.parse(v):d}catch{return d} },
+  set:(k,v)=>{ try{localStorage.setItem(k,JSON.stringify(v))}catch{} }
+};
+let store = LS.get('cpig', {
+  highScore:0, recipesViewed:[], workouts:0,
+  firstDay: Date.now(), jumped:false,
+  achJump:false, ach50:false, ach5r:false, ach3w:false, ach7d:false
+});
+const save = ()=> LS.set('cpig', store);
+
+// ═══════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════
+let curTab='Game';
+function goTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.querySelectorAll('.nv').forEach(b=>b.classList.remove('on'));
+  document.getElementById('t'+name).classList.add('on');
+  const idx={Game:0,Recipes:1,Fitness:2,Profile:3}[name];
+  document.getElementById('nb'+idx).classList.add('on');
+  curTab=name;
+  if(name==='Profile') renderProfile();
+  if(name==='Game') { resizeCanvas(); if(!gameRunning&&!gameOver) showStart(); }
+}
+
+// ═══════════════════════════════════════════════════════
+// GAME ENGINE
+// ═══════════════════════════════════════════════════════
+const canvas = document.getElementById('gameCanvas');
+const ctx    = canvas.getContext('2d');
+let W,H,groundY;
+let gameRunning=false,gameOver=false,gameStarted=false;
+let score=0,hiScore=store.highScore,speed=0,frame=0;
+let pig={},obstacles=[],buildings=[],rain=[],particles=[];
+let raf=null;
+
+function resizeCanvas(){
+  const panel=document.getElementById('tGame');
+  W=panel.clientWidth||window.innerWidth;
+  H=panel.clientHeight||(window.innerHeight-64);
+  canvas.width=W; canvas.height=H;
+  groundY=H-70;
+}
+
+function initBuildings(){
+  buildings=[];
+  const cols=['#b314f5','#00d4ff','#ff2d78'];
+  for(let i=0;i<20;i++){
+    const w=50+Math.random()*80;
+    const h=80+Math.random()*220;
+    const wins=[];
+    for(let r=0;r<Math.floor(h/28);r++)
+      for(let c=0;c<Math.floor(w/20);c++)
+        wins.push({dx:c*20+4,dy:r*28+6,lit:Math.random()>.4});
+    buildings.push({x:i*(W/10)-200,w,h,col:cols[i%3],wins,speed:0.3+Math.random()*0.4});
+  }
+}
+
+function initRain(){
+  rain=[];
+  for(let i=0;i<80;i++)
+    rain.push({x:Math.random()*W,y:Math.random()*groundY,spd:4+Math.random()*4,len:8+Math.random()*16});
+}
+
+function resetGame(){
+  score=0; speed=4.5; frame=0;
+  pig={x:80,y:groundY-50,vy:0,onGround:true,dead:false,deadT:0,animF:0};
+  obstacles=[];
+  particles=[];
+  initBuildings(); initRain();
+  document.getElementById('hudScore').textContent='0';
+  document.getElementById('hudBest').textContent=hiScore;
+}
+
+function showStart(){
+  document.getElementById('startHint').style.display='flex';
+  document.getElementById('goScreen').classList.remove('on');
+}
+
+function startGame(){
+  document.getElementById('startHint').style.display='none';
+  document.getElementById('goScreen').classList.remove('on');
+  resetGame(); gameRunning=true; gameOver=false; gameStarted=true;
+  if(raf) cancelAnimationFrame(raf);
+  loop();
+}
+
+function endGame(){
+  gameRunning=false; gameOver=true; pig.dead=true;
+  if(score>hiScore){ hiScore=score; store.highScore=score; save(); }
+  spawnDeathParticles();
+  setTimeout(()=>{
+    document.getElementById('goScore').textContent=Math.floor(score);
+    document.getElementById('goBest').textContent=hiScore;
+    document.getElementById('hudBest').textContent=hiScore;
+    document.getElementById('goScreen').classList.add('on');
+  },600);
+}
+
+function jump(){
+  if(!gameStarted||gameOver){ startGame(); return; }
+  if(pig.onGround&&!pig.dead){
+    pig.vy=-13.5; pig.onGround=false;
+    if(!store.jumped){ store.jumped=true; store.achJump=true; save(); }
+  }
+}
+
+// input
+canvas.addEventListener('click',jump);
+canvas.addEventListener('touchstart',e=>{e.preventDefault();jump();},{passive:false});
+document.getElementById('restartBtn').onclick=startGame;
+document.addEventListener('keydown',e=>{ if(e.code==='Space'){e.preventDefault();jump();} });
+
+// ── DRAW PIG ──
+function drawPig(p){
+  const x=p.x, y=p.y;
+  ctx.save();
+  if(p.dead){
+    ctx.translate(x+25,y+20);
+    ctx.rotate(Math.min(p.deadT*0.08, Math.PI/2));
+    ctx.translate(-25,-20);
+  }
+  ctx.shadowColor='#ff2d78'; ctx.shadowBlur=12;
+  // body
+  ctx.fillStyle='#ff9eb5';
+  rr(x,y,50,36,9);
+  // snout
+  ctx.fillStyle='#ffcfe0';
+  rr(x+30,y+10,22,16,7);
+  // nostrils
+  ctx.fillStyle='#c8607a'; ctx.shadowBlur=0;
+  ctx.fillRect(x+34,y+15,5,5); ctx.fillRect(x+42,y+15,5,5);
+  // eye
+  ctx.fillStyle='#1a0025'; ctx.beginPath();ctx.arc(x+28,y+11,4.5,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fff'; ctx.fillRect(x+26,y+9,3,3);
+  // ears
+  ctx.fillStyle='#e06090';ctx.shadowColor='#ff2d78';ctx.shadowBlur=8;
+  tri(x+6,y, x+1,y-14, x+18,y-2);
+  tri(x+24,y, x+20,y-14, x+34,y-2);
+  // legs
+  ctx.fillStyle='#ff9eb5'; ctx.shadowBlur=0;
+  const la = p.onGround ? Math.sin(p.animF*0.22)*5 : 0;
+  ctx.fillRect(x+8,y+34,9,13+la); ctx.fillRect(x+22,y+34,9,13-la);
+  // tail
+  ctx.strokeStyle='#ff6b9d'; ctx.lineWidth=3; ctx.shadowColor='#ff2d78';ctx.shadowBlur=6;
+  ctx.beginPath(); ctx.arc(x-4,y+16,7,-.4,Math.PI*.65,false); ctx.stroke();
+  ctx.restore();
+}
+
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();}
+function tri(x1,y1,x2,y2,x3,y3){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineTo(x3,y3);ctx.fill();}
+
+// ── DRAW PUDDLE ──
+function drawPuddle(o){
+  ctx.save();
+  ctx.shadowColor='#00d4ff'; ctx.shadowBlur=18;
+  const g=ctx.createLinearGradient(o.x,o.y,o.x,o.y+o.h);
+  g.addColorStop(0,'rgba(0,212,255,.85)'); g.addColorStop(1,'rgba(0,80,180,.95)');
+  ctx.fillStyle=g; rr(o.x,o.y,o.w,o.h,4);
+  ctx.fillStyle='rgba(255,255,255,.25)'; ctx.shadowBlur=0;
+  ctx.fillRect(o.x+4,o.y+4,o.w*.3,3);
+  ctx.restore();
+}
+
+// ── BACKGROUND ──
+function drawBg(){
+  // sky
+  const sg=ctx.createLinearGradient(0,0,0,groundY);
+  sg.addColorStop(0,'#06000e'); sg.addColorStop(.7,'#0c0018'); sg.addColorStop(1,'#120025');
+  ctx.fillStyle=sg; ctx.fillRect(0,0,W,H);
+  // buildings
+  ctx.save();
+  for(const b of buildings){
+    b.x -= b.speed*(gameRunning?1:0);
+    if(b.x+b.w<-10) b.x=W+10;
+    ctx.shadowColor=b.col; ctx.shadowBlur=6;
+    ctx.fillStyle=b.col+'11'; ctx.fillRect(b.x,groundY-b.h,b.w,b.h);
+    ctx.strokeStyle=b.col; ctx.lineWidth=1;
+    ctx.strokeRect(b.x,groundY-b.h,b.w,b.h);
+    ctx.shadowBlur=0; ctx.fillStyle=b.col+'aa';
+    for(const wn of b.wins)
+      if(wn.lit) ctx.fillRect(b.x+wn.dx,groundY-b.h+wn.dy,7,11);
+  }
+  ctx.restore();
+  // rain
+  ctx.save(); ctx.strokeStyle='rgba(0,212,255,.18)'; ctx.lineWidth=1;
+  for(const r of rain){
+    if(gameRunning){ r.y+=r.spd; r.x-=1; if(r.y>groundY){r.y=0;r.x=Math.random()*W;} }
+    ctx.beginPath(); ctx.moveTo(r.x,r.y); ctx.lineTo(r.x-2,r.y+r.len); ctx.stroke();
+  }
+  ctx.restore();
+  // ground
+  ctx.fillStyle='#0b0016'; ctx.fillRect(0,groundY,W,H-groundY);
+  ctx.save(); ctx.shadowColor='#b314f5'; ctx.shadowBlur=22;
+  ctx.strokeStyle='#b314f5'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(0,groundY); ctx.lineTo(W,groundY); ctx.stroke();
+  ctx.restore();
+  // scrolling grid on ground
+  ctx.save(); ctx.globalAlpha=.15; ctx.strokeStyle='#b314f5'; ctx.lineWidth=.5;
+  for(let gx=((frame*speed*.5)%60)-60;gx<W;gx+=60){
+    ctx.beginPath(); ctx.moveTo(gx,groundY); ctx.lineTo(gx+30,H); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ── PARTICLES ──
+function spawnDeathParticles(){
+  for(let i=0;i<20;i++)
+    particles.push({x:pig.x+25,y:pig.y+20,vx:(Math.random()-0.5)*8,vy:(Math.random()-1)*8,life:60,col:['#ff2d78','#ff9eb5','#b314f5'][i%3]});
+}
+function drawParticles(){
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];
+    p.x+=p.vx; p.y+=p.vy; p.vy+=0.3; p.life--;
+    if(p.life<=0){particles.splice(i,1);continue;}
+    ctx.save(); ctx.globalAlpha=p.life/60;
+    ctx.fillStyle=p.col; ctx.shadowColor=p.col; ctx.shadowBlur=8;
+    ctx.beginPath(); ctx.arc(p.x,p.y,4,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+}
+
+// ── SPAWN OBSTACLES ──
+let nextSpawn=120;
+function spawnObstacle(){
+  const types=[
+    {w:35,h:30},{w:25,h:50},{w:50,h:28},{w:20,h:60},{w:60,h:22}
+  ];
+  const t=types[Math.floor(Math.random()*types.length)];
+  // random gap: sometimes two puddles close together
+  if(Math.random()>.7){
+    obstacles.push({x:W+20,y:groundY-t.h,w:t.w,h:t.h});
+    const t2=types[Math.floor(Math.random()*types.length)];
+    obstacles.push({x:W+20+t.w+30,y:groundY-t2.h,w:t2.w,h:t2.h});
+  } else {
+    obstacles.push({x:W+20,y:groundY-t.h,w:t.w,h:t.h});
+  }
+}
+
+// ── COLLISION ──
+function hitTest(){
+  const pw=40,ph=44,px=pig.x+6,py=pig.y+2;
+  for(const o of obstacles){
+    if(px<o.x+o.w&&px+pw>o.x&&py<o.y+o.h&&py+ph>o.y) return true;
+  }
+  return false;
+}
+
+// ── MAIN LOOP ──
+function loop(){
+  raf=requestAnimationFrame(loop);
+  drawBg();
+
+  if(gameRunning&&!pig.dead){
+    // physics
+    pig.vy+=0.6; pig.y+=pig.vy;
+    if(pig.y>=groundY-50){ pig.y=groundY-50; pig.vy=0; pig.onGround=true; }
+    else pig.onGround=false;
+    pig.animF++;
+
+    // obstacles
+    for(let i=obstacles.length-1;i>=0;i--){
+      obstacles[i].x-=speed;
+      if(obstacles[i].x+obstacles[i].w<0) obstacles.splice(i,1);
+    }
+
+    // spawn
+    nextSpawn--;
+    if(nextSpawn<=0){
+      spawnObstacle();
+      nextSpawn=Math.max(55,130-Math.floor(score/10)*4);
+    }
+
+    // score
+    score+=0.08; frame++;
+    const sc=Math.floor(score);
+    document.getElementById('hudScore').textContent=sc;
+    speed=4.5+sc*0.04;
+
+    // collision
+    if(hitTest()) endGame();
+
+    // milestones
+    if(sc>=50&&!store.ach50){ store.ach50=true; save(); }
+  }
+
+  if(pig.dead) pig.deadT++;
+
+  // draw obstacles
+  for(const o of obstacles) drawPuddle(o);
+  // draw pig
+  drawPig(pig);
+  drawParticles();
+}
+
+// init
+resizeCanvas();
+initBuildings();
+initRain();
+// draw initial frame
+drawBg();
+showStart();
+// start loop for idle animation
+(function idleLoop(){
+  raf=requestAnimationFrame(idleLoop);
+  drawBg(); drawPig(pig);
+})();
+
+// ═══════════════════════════════════════════════════════
+// RECIPES
+// ═══════════════════════════════════════════════════════
+const RECIPES=[
+  {id:1,name:'Киберпанк Блины',emoji:'🥞',cat:'breakfast',time:'20 мин',diff:'★★☆',
+   ings:['Мука 200 г','Молоко 300 мл','2 яйца','Сахар 2 ст.л.','Соль','Масло 2 ст.л.','Разрыхлитель 1 ч.л.'],
+   steps:['Взбить яйца с сахаром до пышности','Добавить молоко, перемешать','Всыпать муку и разрыхлитель, размешать до однородности','Разогреть сковороду и смазать маслом','Выпекать по 2 мин с каждой стороны','Подавать с ягодным соусом']},
+  {id:2,name:'Яйца Blade Runner',emoji:'🍳',cat:'breakfast',time:'10 мин',diff:'★☆☆',
+   ings:['2 яйца','Бекон 100 г','Сыр 50 г','Зелень','Соль, перец','Масло'],
+   steps:['Обжарить бекон до хруста','Вылить яйца рядом с беконом','Посыпать тёртым сыром','Приправить, накрыть крышкой на 1 мин','Подавать сразу']},
+  {id:3,name:'Неоновый Рамен',emoji:'🍜',cat:'lunch',time:'45 мин',diff:'★★★',
+   ings:['Лапша рамен 200 г','Бульон 1 л','Яйцо всмятку 2 шт','Нори','Зелёный лук','Кунжут','Мисо-паста 2 ст.л.','Соевый соус'],
+   steps:['Сварить лапшу согласно упаковке','Довести бульон до кипения','Растворить мисо в бульоне','Добавить соевый соус','Выложить лапшу в миску, залить бульоном','Украсить яйцом, нори, луком и кунжутом']},
+  {id:4,name:'Синтетический Салат',emoji:'🥗',cat:'lunch',time:'15 мин',diff:'★☆☆',
+   ings:['Руккола 100 г','Черри 150 г','Авокадо 1 шт','Огурец','Маслины','Оливковое масло','Лимон','Соль'],
+   steps:['Порвать рукколу руками','Нарезать черри и огурец','Нарезать авокадо ломтиками','Добавить маслины','Заправить маслом и лимонным соком','Посолить и подать']},
+  {id:5,name:'Стейк Матрица',emoji:'🥩',cat:'dinner',time:'30 мин',diff:'★★☆',
+   ings:['Стейк рибай 400 г','Масло сливочное 50 г','Чеснок 4 зубчика','Тимьян','Розмарин','Соль, перец'],
+   steps:['Достать стейк из холодильника за 30 мин','Обсушить бумажным полотенцем','Приправить солью и перцем','Обжарить на сковороде 3 мин с каждой стороны','Добавить масло, чеснок и травы','Поливать маслом ещё 2 мин. Дать отдохнуть.']},
+  {id:6,name:'Пицца Нео-Токио',emoji:'🍕',cat:'dinner',time:'60 мин',diff:'★★★',
+   ings:['Тесто готовое 500 г','Томатный соус','Моцарелла 200 г','Пепперони','Базилик','Орегано','Оливковое масло'],
+   steps:['Разогреть духовку до 250°C','Раскатать тесто тонко','Смазать соусом','Выложить моцареллу и пепперони','Посыпать специями','Выпекать 12–15 мин до золотистой корочки','Украсить свежим базиликом']},
+  {id:7,name:'Шоколадный Глитч',emoji:'🍫',cat:'dessert',time:'25 мин',diff:'★★☆',
+   ings:['Шоколад тёмный 200 г','Масло 100 г','3 яйца','Сахар 150 г','Мука 50 г','Какао 2 ст.л.'],
+   steps:['Растопить шоколад с маслом на водяной бане','Взбить яйца с сахаром','Соединить с шоколадом','Добавить муку и какао','Вылить в форму','Выпекать 18 мин при 180°C (центр должен быть мягким)']},
+  {id:8,name:'Нановафли',emoji:'🧇',cat:'dessert',time:'35 мин',diff:'★★☆',
+   ings:['Мука 250 г','Молоко 300 мл','2 яйца','Масло 80 г','Сахар 3 ст.л.','Разрыхлитель','Ваниль'],
+   steps:['Смешать сухие ингредиенты','Взбить яйца с молоком и маслом','Соединить массы без комков','Разогреть вафельницу','Выпекать 4–5 мин каждую вафлю','Подавать с ягодами и взбитыми сливками']},
+];
+const CATS={all:'ВСЕ',breakfast:'ЗАВТРАК',lunch:'ОБЕД',dinner:'УЖИН',dessert:'ДЕСЕРТ'};
+let curCat='all';
+
+function renderCats(){
+  const row=document.getElementById('catRow');
+  row.innerHTML='';
+  Object.entries(CATS).forEach(([k,v])=>{
+    const b=document.createElement('button');
+    b.className='cat-chip'+(k===curCat?' on':'');
+    b.textContent=v;
+    b.onclick=()=>{ curCat=k; renderCats(); renderRecipes(); };
+    row.appendChild(b);
+  });
+}
+
+function renderRecipes(){
+  const grid=document.getElementById('recipeGrid');
+  grid.innerHTML='';
+  const list=RECIPES.filter(r=>curCat==='all'||r.cat===curCat);
+  list.forEach(r=>{
+    const d=document.createElement('div');
+    d.className='cyber-card r-card';
+    d.innerHTML=`<span class="r-emoji">${r.emoji}</span>
+      <div class="r-name">${r.name}</div>
+      <div class="r-tags">
+        <span class="r-tag cat">${CATS[r.cat]}</span>
+        <span class="r-tag tm">⏱ ${r.time}</span>
+        <span class="r-tag dif">${r.diff}</span>
+      </div>`;
+    d.onclick=()=>openRecipe(r.id);
+    grid.appendChild(d);
+  });
+}
+
+function openRecipe(id){
+  const r=RECIPES.find(x=>x.id===id);
+  document.getElementById('rdEmoji').textContent=r.emoji;
+  document.getElementById('rdTitle').textContent=r.name;
+  document.getElementById('rdMeta').innerHTML=
+    `<span class="r-tag tm">⏱ ${r.time}</span>
+     <span class="r-tag cat">${CATS[r.cat]}</span>
+     <span class="r-tag dif">${r.diff}</span>`;
+  document.getElementById('rdIngs').innerHTML=r.ings.map(i=>`<div class="ing-row">${i}</div>`).join('');
+  document.getElementById('rdSteps').innerHTML=r.steps.map((s,i)=>
+    `<div class="step-row"><div class="step-n">${i+1}</div><div class="step-t">${s}</div></div>`).join('');
+  document.getElementById('rDetail').classList.add('on');
+  // track
+  if(!store.recipesViewed.includes(id)){ store.recipesViewed.push(id); save(); }
+  if(store.recipesViewed.length>=5&&!store.ach5r){ store.ach5r=true; save(); }
+}
+function closeRecipe(){ document.getElementById('rDetail').classList.remove('on'); }
+
+renderCats(); renderRecipes();
+
+// ═══════════════════════════════════════════════════════
+// FITNESS
+// ═══════════════════════════════════════════════════════
+const EXERCISES=[
+  {id:'pu',name:'Отжимания',ico:'💪',desc:'Классические отжимания от пола',target:10,type:'reps'},
+  {id:'cr',name:'Пресс',ico:'🎯',desc:'Подъём корпуса лёжа',target:15,type:'reps'},
+  {id:'pl',name:'Планка',ico:'⏱',desc:'Статическая планка (секунды)',target:30,type:'time'},
+  {id:'sq',name:'Приседания',ico:'🦵',desc:'Приседания с прямой спиной',target:15,type:'reps'},
+  {id:'bp',name:'Бурпи',ico:'💥',desc:'Полный бурпи — комплекс',target:8,type:'reps'},
+  {id:'jm',name:'Прыжки',ico:'🦘',desc:'Прыжки с высоким подъёмом',target:20,type:'reps'},
+];
+let doneExercises=new Set();
+let curEx=null, exTimer=null, exCount=0, exRunning=false;
+
+function renderExList(){
+  const el=document.getElementById('exList');
+  el.innerHTML='';
+  EXERCISES.forEach(e=>{
+    const d=document.createElement('div');
+    d.className='cyber-card ex-card';
+    d.id='exc-'+e.id;
+    const done=doneExercises.has(e.id);
+    d.innerHTML=`<span class="ex-ico">${e.ico}</span>
+      <div class="ex-info">
+        <div class="ex-name">${e.name}</div>
+        <div class="ex-desc">${e.desc}</div>
+        <div class="ex-tgt">${e.target} ${e.type==='time'?'СЕК':'РАЗ'}</div>
+      </div>
+      <span class="ex-done">${done?'✅':''}</span>`;
+    d.onclick=()=>openEx(e.id);
+    el.appendChild(d);
+  });
+  updateProgress();
+}
+
+function updateProgress(){
+  const n=doneExercises.size, t=EXERCISES.length;
+  const pct=Math.round(n/t*100);
+  document.getElementById('progLabel').textContent=`${n} / ${t}`;
+  document.getElementById('progFill').style.width=pct+'%';
+  document.getElementById('progPct').textContent=pct+'%';
+}
+
+function openEx(id){
+  curEx=EXERCISES.find(e=>e.id===id);
+  exCount=curEx.type==='time'?curEx.target:0;
+  exRunning=false;
+  clearInterval(exTimer);
+  document.getElementById('emIco').textContent=curEx.ico;
+  document.getElementById('emName').textContent=curEx.name;
+  document.getElementById('emCount').textContent=exCount;
+  document.getElementById('emUnit').textContent=curEx.type==='time'?'СЕКУНД':'ПОВТОРЕНИЙ';
+  document.getElementById('emAction').textContent=curEx.type==='reps'?'+1':'СТАРТ';
+  document.getElementById('emHint').textContent=curEx.type==='reps'?'Нажмай +1 за каждое повторение':'Нажми СТАРТ и держи планку!';
+  document.getElementById('emIco').classList.remove('go');
+  document.getElementById('exModal').classList.add('on');
+}
+
+function exAction(){
+  if(!curEx) return;
+  if(curEx.type==='reps'){
+    exCount=Math.min(exCount+1,curEx.target);
+    document.getElementById('emCount').textContent=exCount;
+    document.getElementById('emIco').classList.add('go');
+    setTimeout(()=>document.getElementById('emIco').classList.remove('go'),300);
+  } else {
+    if(!exRunning){
+      exRunning=true;
+      document.getElementById('emAction').textContent='ПАУЗА';
+      document.getElementById('emIco').classList.add('go');
+      exTimer=setInterval(()=>{
+        exCount--;
+        document.getElementById('emCount').textContent=exCount;
+        if(exCount<=0){ clearInterval(exTimer); exRunning=false; exDone(); }
+      },1000);
+    } else {
+      exRunning=false;
+      clearInterval(exTimer);
+      document.getElementById('emAction').textContent='СТАРТ';
+      document.getElementById('emIco').classList.remove('go');
+    }
+  }
+}
+
+function exDone(){
+  clearInterval(exTimer); exRunning=false;
+  if(curEx){ doneExercises.add(curEx.id); renderExList(); }
+  if(doneExercises.size===EXERCISES.length){
+    store.workouts++;
+    if(store.workouts>=3&&!store.ach3w){ store.ach3w=true; }
+    save();
+  }
+  document.getElementById('exModal').classList.remove('on');
+}
+
+function closeExModal(){
+  clearInterval(exTimer); exRunning=false;
+  document.getElementById('emIco').classList.remove('go');
+  document.getElementById('exModal').classList.remove('on');
+}
+
+renderExList();
+
+// ═══════════════════════════════════════════════════════
+// PROFILE
+// ═══════════════════════════════════════════════════════
+const ACHIEVEMENTS=[
+  {id:'achJump',ico:'🐷',name:'Первый прыжок'},
+  {id:'ach50',  ico:'🏆',name:'Рекорд 50+'},
+  {id:'ach5r',  ico:'📖',name:'5 рецептов'},
+  {id:'ach3w',  ico:'💪',name:'3 тренировки'},
+  {id:'ach7d',  ico:'🌟',name:'7 дней'},
+];
+
+function renderProfile(){
+  // check 7 days
+  const days=Math.floor((Date.now()-store.firstDay)/86400000)+1;
+  if(days>=7&&!store.ach7d){ store.ach7d=true; save(); }
+
+  const tg=window.Telegram?.WebApp;
+  const u=tg?.initDataUnsafe?.user||{};
+  const name=(u.first_name||'')+(u.last_name?' '+u.last_name:'') || 'CYBER USER';
+  document.getElementById('profName').textContent=name.toUpperCase();
+  document.getElementById('profAvatar').textContent=name[0]?.toUpperCase()||'C';
+  document.getElementById('profSince').textContent='В ИГРЕ '+days+(days===1?' ДЕНЬ':days<5?' ДНЯ':' ДНЕЙ');
+
+  document.getElementById('stGame').textContent=store.highScore;
+  document.getElementById('stRecipes').textContent=store.recipesViewed.length;
+  document.getElementById('stWorkouts').textContent=store.workouts;
+  document.getElementById('stDays').textContent=days;
+
+  const grid=document.getElementById('achGrid');
+  grid.innerHTML='';
+  ACHIEVEMENTS.forEach(a=>{
+    const on=!!store[a.id];
+    const d=document.createElement('div');
+    d.className='ach'+(on?' on':'');
+    d.innerHTML=`<span class="ach-ico">${a.ico}</span><div class="ach-lbl">${a.name}</div>`;
+    grid.appendChild(d);
+  });
+}
+
+renderProfile();
+
+// ═══════════════════════════════════════════════════════
+// TELEGRAM WEBAPP INIT
+// ═══════════════════════════════════════════════════════
+if(window.Telegram?.WebApp){
+  window.Telegram.WebApp.ready();
+  window.Telegram.WebApp.expand();
+}
+
+// start on game tab
+goTab('Game');
+</script>
+</body>
+</html>
